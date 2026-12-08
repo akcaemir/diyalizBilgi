@@ -1,0 +1,14 @@
+<!-- Ortak oturum havuzu (T_OTURUMLAR) 60 sn içinde düşer; sayfa açıkken 15 sn'de bir canlı tut. -->
+<script>
+(function () {
+    const adres = "{{ url_for('yonetim.heartbeat') }}";
+    const girisAdresi = "{{ url_for('yonetim.login') }}";
+    async function canliTut() {
+        try {
+            const cevap = await fetch(adres, { method: "POST" });
+            if (cevap.status === 401) { window.location.href = girisAdresi; }
+        } catch (hata) { /* geçici ağ hatası: bir sonraki denemede tekrar */ }
+    }
+    setInterval(canliTut, 15000);
+})();
+</script>

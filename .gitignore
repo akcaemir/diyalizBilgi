@@ -1,0 +1,15 @@
+# Gerçek veri ve sırlar - ASLA git'e girmemeli
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+.env
+tv_sunucu.txt
+
+# Üretilen dosyalar
+DAGITIM/
+build/
+*.spec
+.venv/
+__pycache__/
+*.pyc

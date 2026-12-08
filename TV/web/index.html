@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<!-- Bekleme salonu TV ekranı. Görünüm: tv.css, davranış: tv.js -->
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TV Bekleme & Çağrı Ekranı - Hemodiyaliz Ünitesi</title>
+  <link rel="stylesheet" href="tv.css">
+</head>
+<body class="tv-mode-standby">
+
+  <!-- Üst şerit: logo, tam ekran düğmesi, saat -->
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-logo">
+        <img src="logo.jpg" alt="Kocaeli Üniversitesi Hastanesi" class="brand-logo-img">
+      </div>
+      <div class="brand-text">
+        <h1>HEMODİYALİZ ÜNİTESİ BEKLEME EKRANI</h1>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <button class="audio-toggle-btn" onclick="tamEkranDegistir()" title="TV Tam Ekran Modu">
+        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+        </svg>
+        <span>Tam Ekran</span>
+      </button>
+      <div class="live-clock">
+        <svg width="16" height="16" fill="none" stroke="#38bdf8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <div>
+          <div class="time" id="live-time">00:00:00</div>
+          <div class="date" id="live-date">-</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="split-workspace">
+    <!-- 1. BEKLEME: mesai içi, açık personel oturumu yok (KVKK: liste gizli) -->
+    <section id="tv-standby-screen" class="tv-screen-state-card">
+      <div class="tv-state-inner">
+        <div class="tv-state-logo-wrap">
+          <img src="logo.jpg" alt="Kocaeli Üniversitesi Hastanesi" class="tv-state-logo">
+        </div>
+        <div class="tv-state-badge standby">
+          <div class="tv-state-pulse-dot"></div>
+          <span>Güvenli Bekleme Modu</span>
+        </div>
+        <h2 class="tv-state-title">HEMODİYALİZ ÜNİTESİ</h2>
+        <div class="tv-state-subtitle">Kocaeli Üniversitesi Hastanesi</div>
+        <p class="tv-state-desc">
+          Hasta mahremiyeti ve veri güvenliği gereği canlı hasta seans listesi yalnızca yetkili sağlık personeli (Hemşire / Sekreter / Admin) sisteme giriş yaptığında ekrana yansıtılacaktır.
+        </p>
+        <div class="tv-state-hours-card">
+          <svg width="22" height="22" fill="none" stroke="#0284c7" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <span id="tv-standby-schedule-text"></span>
+        </div>
+        <div style="font-size: 13.5px; color: #94a3b8; font-weight: 500;">
+          Lütfen bekleme salonunda oturarak seans saatinizi bekleyiniz. Sağlıklı günler dileriz.
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. KAPALI: mesai saatleri dışında -->
+    <section id="tv-offduty-screen" class="tv-screen-state-card">
+      <div class="tv-state-inner">
+        <div class="tv-state-logo-wrap">
+          <img src="logo.jpg" alt="Kocaeli Üniversitesi Hastanesi" class="tv-state-logo">
+        </div>
+        <div class="tv-state-badge offduty">
+          <span>🌙 Ünitemiz Mesai Dışındadır</span>
+        </div>
+        <h2 class="tv-state-title">HEMODİYALİZ ÜNİTESİ KAPALIDIR</h2>
+        <div class="tv-state-subtitle">Kocaeli Üniversitesi Hastanesi</div>
+        <p class="tv-state-desc">
+          Hemodiyaliz Ünitemiz şu an için hizmet saatleri dışındadır. Ünitemiz belirlenen çalışma saatlerinde otomatik olarak hizmete açılacaktır.
+        </p>
+        <div class="tv-state-hours-card">
+          <svg width="22" height="22" fill="none" stroke="#dc2626" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <span id="tv-offduty-schedule-text"></span>
+        </div>
+        <div style="font-size: 13.5px; color: #dc2626; font-weight: 600;">
+          🚨 Acil diyaliz gereksinimleri için lütfen Hastanemiz Acil Servis Birimi'ne başvurunuz.
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. CANLI: hasta listesi slaytları (tv.js çizer) -->
+    <section id="tv-live-panel" class="panel-tv-display" aria-label="Hasta Bilgilendirme Ekranı">
+      <div class="tv-top-bar" style="justify-content: flex-end;">
+        <div class="slide-indicator-container">
+          <div class="slide-dots" id="tv-slide-dots"></div>
+          <div class="timer-pill" id="timer-pill"></div>
+        </div>
+      </div>
+      <div class="tv-carousel-viewport">
+        <div class="tv-carousel-track" id="tv-carousel-track"></div>
+      </div>
+      <footer class="tv-ticker-bar">
+        <div class="ticker-icon">
+          <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+        </div>
+        <div class="ticker-text" id="tv-ticker-text">
+          Bilgilendirme: Diyaliz seansı yaklaşık 3 saat sürmektedir. Seans bitiminde tansiyon takibi, pansuman ve dinlenme nedeniyle çıkışlar 10-15 dakika sürebilir. Hastalarımız sağlık personeli gözetimindedir.
+        </div>
+      </footer>
+    </section>
+  </main>
+  <script src="tv.js"></script>
+</body>
+</html>
