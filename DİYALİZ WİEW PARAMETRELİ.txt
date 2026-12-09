@@ -1,0 +1,19 @@
+CREATE OR REPLACE VIEW VW_GUNLUK_DIYALIZ_HASTALARI AS
+SELECT t.HASTASEANSREFNO,
+       hb.adi || ' ' || hb.soyadi AS HASTAADI,
+       dhb.hastano,
+       t.HASTATEDAVIREFNO,
+       t.KABULTARIHI,
+       t.SEANSTARIHI,
+       CASE WHEN t.VARDIYATANIMNO = 1 THEN 'SABAH' ELSE 'ÖGLEN' END AS VARDIYA,
+       t.SEANSTURU,
+       t.STATU
+  FROM dyz_hasta_seanslari t
+  LEFT JOIN dyz_hasta_tedavi_bilgileri dhtb
+    ON t.hastatedavirefno = dhtb.hastatedavirefno
+  LEFT JOIN dyz_hasta_bilgileri dhb
+    ON dhtb.hastadiyalizrefno = dhb.hastadiyalizrefno
+  LEFT JOIN hasta_bilgileri hb 
+    ON dhb.hastano = hb.hastano
+ WHERE t.seanstarihi >= TRUNC(SYSDATE)
+   AND t.seanstarihi < TRUNC(SYSDATE) + 1;
