@@ -1,0 +1,35 @@
+[
+  {
+    "hastaSeansRefNo": 37271,
+    "hastaNo": 29684,
+    "hastaAdi": "S********* Ö*******",
+    "hastaTedaviRefNo": 23,
+    "kabulTarihi": null,
+    "seansTarihi": "2026-12-21T00:00:00",
+    "vardiyaTanimNo": 1,
+    "seansTuru": "R",
+    "statu": "D"
+  },
+  {
+    "hastaSeansRefNo": 37272,
+    "hastaNo": 29685,
+    "hastaAdi": "A**** K*****",
+    "hastaTedaviRefNo": 24,
+    "kabulTarihi": "2026-12-21T08:15:00",
+    "seansTarihi": "2026-12-21T00:00:00",
+    "vardiyaTanimNo": 1,
+    "seansTuru": "R",
+    "statu": "A"
+  },
+  {
+    "hastaSeansRefNo": 37273,
+    "hastaNo": 29686,
+    "hastaAdi": "M***** Y*****",
+    "hastaTedaviRefNo": 25,
+    "kabulTarihi": "2026-12-22T13:00:00",
+    "seansTarihi": "2026-12-22T00:00:00",
+    "vardiyaTanimNo": 2,
+    "seansTuru": "A",
+    "statu": "B"
+  }
+]
