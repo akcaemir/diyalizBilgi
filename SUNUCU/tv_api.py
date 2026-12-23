@@ -12,12 +12,20 @@ Dönen cevap:
 KVKK: isimler burada maskelenir; açık personel oturumu yoksa liste boş döner.
 """
 import json
+import sys
 from datetime import datetime
+from pathlib import Path
 
 from flask import Blueprint, jsonify
 
+# Üst dizindeki 'services' paketini erişilebilir yap (C:\Users\BIM\diyalizBilgi)
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 from oturum import aktif_personel_var_mi
-from veritabani import ayarlari_oku, baglan, gece_yarisi_sifirla, maskele
+from services.hasta_seans_service import get_hasta_seanslari
+from veritabani import ayarlari_oku, maskele
 
 bp = Blueprint("tv", __name__)
 
@@ -29,28 +37,42 @@ GUN_GRUPLARI = {
     "HER_GUN": GUN_KODLARI[:6],
 }
 
+# API'den gelen vardiyaTanimNo ve statu kodlarının TV arayüzü karşılıkları
+VARDIYA_HARITASI = {
+    1: "SABAH",
+    2: "OGLEN",
+    3: "AKSAM",
+}
+
+STATU_HARITASI = {
+    "B": "BEKLEMEDE",
+    "K": "KABUL",
+    "A": "BAGLANDI",
+    "D": "TABURCU",
+}
+
 
 def bugun_gelir_mi(hasta, bugun):
     """Hastanın bugünkü listede olup olmadığı (eski sekreter ekranının kurallarıyla aynı)."""
     tarih = bugun.strftime("%Y-%m-%d")
     gun = GUN_KODLARI[bugun.weekday()]
 
-    if hasta["MANUEL_HARIC_TARIH"] == tarih:          # sadece bugün için çıkarıldı
+    if hasta.get("MANUEL_HARIC_TARIH") == tarih:          # sadece bugün için çıkarıldı
         return False
-    if hasta["BASVURUTURU"] == "ACIL_SERVIS" or hasta["GUN_GRUBU"] == "BUGUN":
-        acil_gunu = hasta["ACIL_TARIH"] or (hasta["KAYIT_TARIHI"] or "")[:10]
-        return not acil_gunu or acil_gunu == tarih  # acil hasta tek gün gelir
-    if hasta["MANUEL_BUGUN_TARIH"] == tarih:          # sadece bugün için eklendi
+    if hasta.get("BASVURUTURU") == "ACIL_SERVIS" or hasta.get("GUN_GRUBU") == "BUGUN":
+        acil_gunu = hasta.get("ACIL_TARIH") or (hasta.get("KAYIT_TARIHI") or "")[:10]
+        return not acil_gunu or acil_gunu == tarih       # acil hasta tek gün gelir
+    if hasta.get("MANUEL_BUGUN_TARIH") == tarih:          # sadece bugün için eklendi
         return True
     if gun == "PAZ":
         return False
-    if hasta["BASVURUTURU"] == "MISAFIR":             # misafir hasta silinene kadar her gün
+    if hasta.get("BASVURUTURU") == "MISAFIR":             # misafir hasta silinene kadar her gün
         return True
     try:
-        ozel_gunler = json.loads(hasta["OZEL_GUNLER"] or "null")
+        ozel_gunler = json.loads(hasta.get("OZEL_GUNLER") or "null")
     except ValueError:
         ozel_gunler = None
-    gunler = ozel_gunler or GUN_GRUPLARI.get(hasta["GUN_GRUBU"], GUN_GRUPLARI["PZT_CAR_CUM"])
+    gunler = ozel_gunler or GUN_GRUPLARI.get(hasta.get("GUN_GRUBU"), GUN_GRUPLARI["PZT_CAR_CUM"])
     return gun in gunler
 
 
@@ -71,6 +93,26 @@ def mesai_bilgisi(simdi):
     return acik, metin
 
 
+def _api_kaydini_tv_formatina_cevir(kayit: dict) -> dict:
+    """hasta_seans_service çıktısını TV ekranının beklediği sözlük yapısına dönüştürür."""
+    ham_ad = kayit.get("hasta_adi") or ""
+    # API zaten '*' ile maskeli döndürüyorsa tekrar bozmamak için kontrol et
+    gorunen_ad = ham_ad if "*" in ham_ad else maskele(ham_ad)
+
+    ham_statu = (kayit.get("statu") or "").strip()
+    durum = STATU_HARITASI.get(ham_statu, ham_statu or "BEKLEMEDE")
+
+    ham_vardiya = kayit.get("vardiya")
+    vardiya = VARDIYA_HARITASI.get(ham_vardiya, str(ham_vardiya or "SABAH"))
+
+    return {
+        "isim": gorunen_ad,
+        "durum": durum,
+        "vardiya": vardiya,
+        "acil": (kayit.get("seans_turu") or "").upper() == "A",
+    }
+
+
 @bp.route("/api/tv")
 def tv_verisi():
     simdi = datetime.now()
@@ -83,19 +125,12 @@ def tv_verisi():
         cevap["ekran"] = "bekleme"
         return jsonify(cevap)
 
-    with baglan() as conn:
-        gece_yarisi_sifirla(conn)
-        satirlar = conn.execute("SELECT * FROM VW_DYZ_GUNLUK_HASTA_SEANSLARI").fetchall()
+    bugun_str = simdi.strftime("%Y-%m-%d")
+    api_kayitlari = get_hasta_seanslari(bugun_str, bugun_str)
 
     cevap["ekran"] = "canli"
     cevap["hastalar"] = [
-        {
-            "isim": maskele(h["HASTAADI"]),
-            "durum": h["STATU"] or "BEKLEMEDE",
-            "vardiya": h["VARDIYA"],
-            "acil": h["BASVURUTURU"] == "ACIL_SERVIS",
-        }
-        for h in satirlar
-        if bugun_gelir_mi(h, simdi)
+        _api_kaydini_tv_formatina_cevir(k)
+        for k in api_kayitlari
     ]
     return jsonify(cevap)
